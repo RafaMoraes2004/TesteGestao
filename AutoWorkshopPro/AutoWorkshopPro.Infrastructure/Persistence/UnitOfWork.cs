@@ -16,6 +16,8 @@ namespace AutoWorkshopPro.Infrastructure.Persistence
         private IRepository<Part>? _parts;
         private IRepository<Service>? _services;
         private IRepository<WorkOrder>? _workOrders;
+        private IRepository<WorkOrderPart>? _workOrderParts;
+        private IRepository<WorkOrderService>? _workOrderServices;
 
         public UnitOfWork(AppDbContext context)
         {
@@ -28,7 +30,8 @@ namespace AutoWorkshopPro.Infrastructure.Persistence
         public IRepository<Part> Parts => _parts ??= new Repository<Part>(_context);
         public IRepository<Service> Services => _services ??= new Repository<Service>(_context);
         public IRepository<WorkOrder> WorkOrders => _workOrders ??= new Repository<WorkOrder>(_context);
-
+        public IRepository<WorkOrderPart> WorkOrderParts => _workOrderParts ??= new Repository<WorkOrderPart>(_context);
+        public IRepository<WorkOrderService> WorkOrderServices => _workOrderServices ??= new Repository<WorkOrderService>(_context);
         public async Task<int> CompleteAsync()
         {
             return await _context.SaveChangesAsync();

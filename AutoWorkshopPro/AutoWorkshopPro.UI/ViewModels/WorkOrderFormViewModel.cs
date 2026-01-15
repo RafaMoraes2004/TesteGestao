@@ -7,6 +7,8 @@ using AutoWorkshopPro.Domain.Enums;
 using AutoWorkshopPro.UI.Services;
 using System.Windows;
 using System.Linq;
+using System.IO;
+using System;
 
 namespace AutoWorkshopPro.UI.ViewModels
 {
@@ -16,7 +18,7 @@ namespace AutoWorkshopPro.UI.ViewModels
         private readonly INavigationService _navigationService;
         private WorkOrder _editingEntity;
 
-        [ObservableProperty] private string _title = "Nova Ordem de Serviço";
+        [ObservableProperty] private string _title = "Nova Ordem de Servico";
         [ObservableProperty] private string _observations;
         [ObservableProperty] private string _defectReported;
         [ObservableProperty] private decimal _discount;
@@ -24,17 +26,14 @@ namespace AutoWorkshopPro.UI.ViewModels
         [ObservableProperty] private string _statusDisplay;
         [ObservableProperty] private bool _isFinalized;
 
-        // Seleção de Cliente e Veículo
         [ObservableProperty] private ObservableCollection<Client> _clients;
         [ObservableProperty] private Client _selectedClient;
         [ObservableProperty] private ObservableCollection<Vehicle> _vehicles;
         [ObservableProperty] private Vehicle _selectedVehicle;
 
-        // Listas de Itens da OS
         [ObservableProperty] private ObservableCollection<WorkOrderPart> _addedParts = new();
         [ObservableProperty] private ObservableCollection<WorkOrderService> _addedServices = new();
 
-        // Seleção para adicionar itens
         [ObservableProperty] private ObservableCollection<Part> _availableParts;
         [ObservableProperty] private Part _selectedPartToAdd;
         [ObservableProperty] private int _quantityToAdd = 1;
@@ -61,7 +60,6 @@ namespace AutoWorkshopPro.UI.ViewModels
             AvailableServices = new ObservableCollection<Service>(services);
         }
 
-        // Quando seleciona cliente, carrega os veículos dele
         async partial void OnSelectedClientChanged(Client value)
         {
             if (value != null)
@@ -85,7 +83,6 @@ namespace AutoWorkshopPro.UI.ViewModels
             IsFinalized = os.Status == WorkOrderStatus.Finished || os.Status == WorkOrderStatus.Canceled;
             StatusDisplay = os.Status.ToString();
 
-            // Carrega cliente e veículo
             if (os.VehicleId > 0)
             {
                 var vehicle = await _unitOfWork.Vehicles.GetByIdAsync(os.VehicleId);
@@ -96,10 +93,19 @@ namespace AutoWorkshopPro.UI.ViewModels
                 }
             }
 
-            // Carrega itens (Simulação de Include manual pois estamos usando Repo Genérico)
-            // Em produção usaria _context.WorkOrders.Include(x => x.Parts)...
-            // Aqui vamos assumir que não carregou e deixar vazio ou carregar manualmente se necessário
-            // Para simplificar este exemplo, itens só aparecem se adicionados agora ou se implementarmos o Load específico.
+            var dbParts = await _unitOfWork.WorkOrderParts.FindAsync(x => x.WorkOrderId == os.Id);
+            foreach (var wp in dbParts)
+            {
+                wp.Part = await _unitOfWork.Parts.GetByIdAsync(wp.PartId);
+            }
+            AddedParts = new ObservableCollection<WorkOrderPart>(dbParts);
+
+            var dbServices = await _unitOfWork.WorkOrderServices.FindAsync(x => x.WorkOrderId == os.Id);
+            foreach (var ws in dbServices)
+            {
+                ws.Service = await _unitOfWork.Services.GetByIdAsync(ws.ServiceId);
+            }
+            AddedServices = new ObservableCollection<WorkOrderService>(dbServices);
 
             RecalculateTotal();
         }
@@ -109,13 +115,6 @@ namespace AutoWorkshopPro.UI.ViewModels
         {
             if (SelectedPartToAdd == null) return;
             if (QuantityToAdd <= 0) return;
-
-            // Verifica estoque visualmente (validação real ao salvar)
-            if (SelectedPartToAdd.StockQuantity < QuantityToAdd)
-            {
-                MessageBox.Show($"Estoque insuficiente! Disponível: {SelectedPartToAdd.StockQuantity}");
-                return;
-            }
 
             var item = new WorkOrderPart
             {
@@ -127,7 +126,6 @@ namespace AutoWorkshopPro.UI.ViewModels
 
             AddedParts.Add(item);
             RecalculateTotal();
-            MessageBox.Show("Peça adicionada!");
         }
 
         [RelayCommand]
@@ -139,13 +137,11 @@ namespace AutoWorkshopPro.UI.ViewModels
             {
                 ServiceId = SelectedServiceToAdd.Id,
                 Service = SelectedServiceToAdd,
-                Price = SelectedServiceToAdd.BasePrice,
-                MechanicNotes = ""
+                Price = SelectedServiceToAdd.BasePrice
             };
 
             AddedServices.Add(item);
             RecalculateTotal();
-            MessageBox.Show("Serviço adicionado!");
         }
 
         [RelayCommand]
@@ -165,58 +161,166 @@ namespace AutoWorkshopPro.UI.ViewModels
 
         partial void OnDiscountChanged(decimal value) => RecalculateTotal();
 
+        // NOVO COMANDO: Gerar Orçamento
+        [RelayCommand]
+        public void GenerateQuote()
+        {
+            try
+            {
+                if (SelectedVehicle == null)
+                {
+                    MessageBox.Show("Selecione um veículo antes de gerar o orçamento.", "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                if (AddedParts.Count == 0 && AddedServices.Count == 0)
+                {
+                    MessageBox.Show("Adicione ao menos uma peça ou serviço para gerar o orçamento.", "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
+                    return;
+                }
+
+                // Criar WorkOrder temporário para o PDF
+                var tempOrder = new WorkOrder
+                {
+                    Id = _editingEntity?.Id ?? 0,
+                    VehicleId = SelectedVehicle.Id,
+                    Vehicle = SelectedVehicle,
+                    DefectReported = DefectReported ?? "",
+                    Observations = Observations ?? "",
+                    Discount = Discount,
+                    Status = WorkOrderStatus.Open
+                };
+
+                // Garantir que o Vehicle tem o Client carregado
+                if (tempOrder.Vehicle.Client == null)
+                    tempOrder.Vehicle.Client = SelectedClient;
+
+                // Copiar peças e serviços
+                tempOrder.Parts = AddedParts.Select(p => new WorkOrderPart
+                {
+                    Part = p.Part,
+                    Quantity = p.Quantity,
+                    UnitPrice = p.UnitPrice
+                }).ToList();
+
+                tempOrder.Services = AddedServices.Select(s => new WorkOrderService
+                {
+                    Service = s.Service,
+                    Price = s.Price
+                }).ToList();
+
+                tempOrder.CalculateTotal();
+
+                string filename = $"Orcamento_OS_{tempOrder.Id}_{DateTime.Now:yyyyMMdd_HHmmss}.pdf";
+                PdfGenerator.GenerateQuote(tempOrder, filename);
+
+                MessageBox.Show("Orçamento gerado com sucesso!", "Sucesso", MessageBoxButton.OK, MessageBoxImage.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Erro ao gerar orçamento:\n{ex.Message}", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
         [RelayCommand]
         public async Task Save(string status)
         {
-            if (SelectedVehicle == null) { MessageBox.Show("Selecione um Veículo."); return; }
-            if (IsFinalized) { MessageBox.Show("OS já finalizada não pode ser alterada."); return; }
-
-            bool isFinishing = status == "Finished";
-
-            // Cria ou Atualiza Objeto
-            if (_editingEntity == null)
+            try
             {
-                _editingEntity = new WorkOrder();
-                await _unitOfWork.WorkOrders.AddAsync(_editingEntity);
-            }
+                if (SelectedVehicle == null) { MessageBox.Show("Selecione um Veiculo."); return; }
+                if (IsFinalized) { MessageBox.Show("OS fechada."); return; }
 
-            _editingEntity.VehicleId = SelectedVehicle.Id;
-            _editingEntity.DefectReported = DefectReported ?? "";
-            _editingEntity.Observations = Observations ?? "";
-            _editingEntity.Discount = Discount;
+                bool isFinishing = status == "Finished";
 
-            if (isFinishing)
-            {
-                _editingEntity.Status = WorkOrderStatus.Finished;
-                _editingEntity.FinishedDate = DateTime.Now;
-
-                // BAIXA DE ESTOQUE
-                foreach (var item in AddedParts)
+                if (_editingEntity == null)
                 {
-                    var partInDb = await _unitOfWork.Parts.GetByIdAsync(item.PartId);
-                    if (partInDb != null)
+                    _editingEntity = new WorkOrder();
+                    await _unitOfWork.WorkOrders.AddAsync(_editingEntity);
+                }
+
+                _editingEntity.VehicleId = SelectedVehicle.Id;
+                _editingEntity.DefectReported = DefectReported ?? "";
+                _editingEntity.Observations = Observations ?? "";
+                _editingEntity.Discount = Discount;
+                _editingEntity.Status = isFinishing ? WorkOrderStatus.Finished : WorkOrderStatus.InProgress;
+
+                // Limpeza antes de salvar
+                var oldParts = await _unitOfWork.WorkOrderParts.FindAsync(x => x.WorkOrderId == _editingEntity.Id);
+                foreach (var op in oldParts) _unitOfWork.WorkOrderParts.Remove(op);
+
+                var oldServices = await _unitOfWork.WorkOrderServices.FindAsync(x => x.WorkOrderId == _editingEntity.Id);
+                foreach (var os in oldServices) _unitOfWork.WorkOrderServices.Remove(os);
+
+                await _unitOfWork.CompleteAsync();
+
+                // Salvar novos itens
+                foreach (var p in AddedParts)
+                {
+                    p.Id = 0;
+                    p.WorkOrderId = _editingEntity.Id;
+                    p.Part = null;
+                    await _unitOfWork.WorkOrderParts.AddAsync(p);
+
+                    if (isFinishing)
                     {
-                        partInDb.DebitStock(item.Quantity);
-                        _unitOfWork.Parts.Update(partInDb);
+                        var partDb = await _unitOfWork.Parts.GetByIdAsync(p.PartId);
+                        partDb?.DebitStock(p.Quantity);
+                        if (partDb != null) _unitOfWork.Parts.Update(partDb);
                     }
                 }
+
+                foreach (var s in AddedServices)
+                {
+                    s.Id = 0;
+                    s.WorkOrderId = _editingEntity.Id;
+                    s.Service = null;
+                    await _unitOfWork.WorkOrderServices.AddAsync(s);
+                }
+
+                _editingEntity.Parts = AddedParts.ToList();
+                _editingEntity.Services = AddedServices.ToList();
+                _editingEntity.CalculateTotal();
+                _unitOfWork.WorkOrders.Update(_editingEntity);
+
+                await _unitOfWork.CompleteAsync();
+
+                MessageBox.Show(isFinishing ? "OS Finalizada com sucesso!" : "OS Salva com sucesso!");
+
+                // GERAÇÃO DE RECIBO (somente quando finalizar)
+                if (isFinishing)
+                {
+                    try
+                    {
+                        _editingEntity.Vehicle = SelectedVehicle;
+                        if (_editingEntity.Vehicle.Client == null) _editingEntity.Vehicle.Client = SelectedClient;
+
+                        foreach (var item in AddedParts)
+                        {
+                            var partFound = AvailableParts?.FirstOrDefault(x => x.Id == item.PartId);
+                            if (partFound != null) item.Part = partFound;
+                        }
+
+                        foreach (var item in AddedServices)
+                        {
+                            var serviceFound = AvailableServices?.FirstOrDefault(x => x.Id == item.ServiceId);
+                            if (serviceFound != null) item.Service = serviceFound;
+                        }
+
+                        string filename = $"Recibo_OS_{_editingEntity.Id}.pdf";
+                        PdfGenerator.GenerateReceipt(_editingEntity, filename);
+                    }
+                    catch (Exception pdfEx)
+                    {
+                        MessageBox.Show("OS Finalizada, mas erro no PDF: " + pdfEx.Message);
+                    }
+                }
+
+                _navigationService.NavigateTo<WorkOrderListViewModel>();
             }
-            else
+            catch (Exception ex)
             {
-                _editingEntity.Status = WorkOrderStatus.InProgress;
+                MessageBox.Show($"Nao foi possivel salvar:\n{ex.Message}", "Aviso", MessageBoxButton.OK, MessageBoxImage.Warning);
             }
-
-            _editingEntity.CalculateTotal(); // Atualiza total na entidade
-
-            // Salva itens (Simplificação: não estamos gerenciando update de itens existentes, apenas novos para este exemplo MVP)
-            // Em produção, precisaria comparar lista atual com lista do banco.
-            _editingEntity.Parts = AddedParts.ToList();
-            _editingEntity.Services = AddedServices.ToList();
-
-            await _unitOfWork.CompleteAsync();
-
-            MessageBox.Show(isFinishing ? "OS Finalizada e Estoque Baixado!" : "OS Salva com sucesso!");
-            _navigationService.NavigateTo<WorkOrderListViewModel>();
         }
 
         [RelayCommand]

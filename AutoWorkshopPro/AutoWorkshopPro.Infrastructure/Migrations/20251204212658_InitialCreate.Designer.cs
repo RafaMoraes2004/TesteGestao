@@ -147,7 +147,7 @@ namespace AutoWorkshopPro.Infrastructure.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
-                    b.Property<int>("Profile")
+                    b.Property<int>("Role")
                         .HasColumnType("INTEGER");
 
                     b.Property<DateTime?>("UpdatedAt")

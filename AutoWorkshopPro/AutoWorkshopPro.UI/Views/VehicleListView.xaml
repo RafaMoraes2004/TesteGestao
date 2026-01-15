@@ -1,35 +1,273 @@
-<UserControl x:Class="AutoWorkshopPro.UI.Views.VehicleListView"
+﻿<UserControl x:Class="AutoWorkshopPro.UI.Views.VehicleListView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:vm="clr-namespace:AutoWorkshopPro.UI.ViewModels"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             d:DataContext="{d:DesignInstance Type=vm:VehicleListViewModel}"
-             mc:Ignorable="d" d:DesignHeight="450" d:DesignWidth="800">
-    <Grid Margin="20">
+             mc:Ignorable="d" 
+             d:DesignHeight="800" d:DesignWidth="1200">
+
+    <UserControl.Resources>
+        <Style x:Key="StandardCard" TargetType="Border">
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="CornerRadius" Value="16"/>
+            <Setter Property="Margin" Value="0,0,0,16"/>
+            <Setter Property="Padding" Value="24"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#10000000" BlurRadius="20" ShadowDepth="0" Opacity="0.5"/>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <Style x:Key="PrimaryButton" TargetType="Button">
+            <Setter Property="Background" Value="#667EEA"/>
+            <Setter Property="Foreground" Value="White"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Padding" Value="24,12"/>
+            <Setter Property="FontSize" Value="14"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}" 
+                                CornerRadius="12"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#5A67D8"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+
+        <Style x:Key="SecondaryButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}">
+            <Setter Property="Background" Value="#F7FAFC"/>
+            <Setter Property="Foreground" Value="#2D3748"/>
+            <Setter Property="Padding" Value="16,10"/>
+            <Style.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                    <Setter Property="Background" Value="#E2E8F0"/>
+                </Trigger>
+            </Style.Triggers>
+        </Style>
+    </UserControl.Resources>
+
+    <Grid Background="#F7FAFC">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto"/>
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
-        <DockPanel LastChildFill="False" Margin="0,0,0,20">
-            <TextBlock Text="Veiculos" FontSize="24" FontWeight="Bold" VerticalAlignment="Center"/>
-            <Button Content="Voltar" Command="{Binding BackCommand}" DockPanel.Dock="Right" Padding="10,5" Margin="10,0,0,0"/>
-            <Button Content="Novo Veiculo" Command="{Binding NewVehicleCommand}" DockPanel.Dock="Right" Padding="10,5" Background="Green" Foreground="White"/>
-        </DockPanel>
-        <DataGrid Grid.Row="1" ItemsSource="{Binding Vehicles}" AutoGenerateColumns="False" IsReadOnly="True" BorderThickness="1">
-            <DataGrid.Columns>
-                <DataGridTextColumn Header="Placa" Binding="{Binding Plate}" Width="100"/>
-                <DataGridTextColumn Header="Modelo" Binding="{Binding Model}" Width="*"/>
-                <DataGridTextColumn Header="Marca" Binding="{Binding Brand}" Width="100"/>
-                <DataGridTextColumn Header="Dono" Binding="{Binding Client.Name}" Width="150"/>
-                <DataGridTemplateColumn Header="Acoes" Width="100">
-                    <DataGridTemplateColumn.CellTemplate>
+
+        <!-- HEADER PADRONIZADO -->
+        <Border Grid.Row="0" Background="White" Padding="32,28">
+            <Border.Effect>
+                <DropShadowEffect Color="#10000000" BlurRadius="10" ShadowDepth="0" Opacity="0.3"/>
+            </Border.Effect>
+            <Grid>
+                <StackPanel>
+                    <TextBlock Text="🚙 Frota de Veículos" 
+                             FontSize="32" 
+                             FontWeight="Bold" 
+                             Foreground="#1A202C"/>
+                    <TextBlock Text="Controle completo da frota de veículos dos seus clientes" 
+                             FontSize="14" 
+                             Foreground="#718096" 
+                             Margin="0,6,0,0"/>
+                </StackPanel>
+
+                <Button Style="{StaticResource PrimaryButton}" 
+                        Command="{Binding NewVehicleCommand}"
+                        HorizontalAlignment="Right"
+                        VerticalAlignment="Center">
+                    <StackPanel Orientation="Horizontal">
+                        <TextBlock Text="+" FontSize="20" FontWeight="Bold" Margin="0,0,8,0"/>
+                        <TextBlock Text="Novo Veículo" FontSize="14"/>
+                    </StackPanel>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- CONTEÚDO -->
+        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="32">
+            <StackPanel>
+                <!-- FILTROS -->
+                <Border Style="{StaticResource StandardCard}">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="2*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="16"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Busca -->
+                        <Border Grid.Column="0" Background="#F7FAFC" CornerRadius="12" Padding="16,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto"/>
+                                    <ColumnDefinition Width="*"/>
+                                </Grid.ColumnDefinitions>
+                                <TextBlock Grid.Column="0" Text="🔍" FontSize="16" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                                <TextBox Grid.Column="1" 
+                                       Text="{Binding SearchText, UpdateSourceTrigger=PropertyChanged}"
+                                       Background="Transparent"
+                                       BorderThickness="0"
+                                       FontSize="14"
+                                       Foreground="#2D3748"
+                                       VerticalAlignment="Center">
+                                    <TextBox.Style>
+                                        <Style TargetType="TextBox">
+                                            <Style.Triggers>
+                                                <Trigger Property="Text" Value="">
+                                                    <Setter Property="Background">
+                                                        <Setter.Value>
+                                                            <VisualBrush Stretch="None" AlignmentX="Left">
+                                                                <VisualBrush.Visual>
+                                                                    <TextBlock Text="Buscar por placa, marca, modelo ou proprietário..." 
+                                                                             Foreground="#A0AEC0" 
+                                                                             FontSize="14"/>
+                                                                </VisualBrush.Visual>
+                                                            </VisualBrush>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TextBox.Style>
+                                </TextBox>
+                            </Grid>
+                        </Border>
+
+                        <!-- Filtro Marca -->
+                        <ComboBox Grid.Column="2" 
+                                SelectedItem="{Binding SelectedBrandFilter}"
+                                ItemsSource="{Binding BrandFilters}"
+                                FontSize="14"
+                                Padding="16,12"
+                                Background="#F7FAFC"
+                                Foreground="#2D3748"
+                                BorderThickness="0">
+                            <ComboBox.Resources>
+                                <Style TargetType="ComboBox">
+                                    <Setter Property="Template">
+                                        <Setter.Value>
+                                            <ControlTemplate TargetType="ComboBox">
+                                                <Border Background="{TemplateBinding Background}" 
+                                                        CornerRadius="12"
+                                                        Padding="{TemplateBinding Padding}">
+                                                    <Grid>
+                                                        <ContentPresenter Content="{TemplateBinding SelectionBoxItem}"/>
+                                                    </Grid>
+                                                </Border>
+                                            </ControlTemplate>
+                                        </Setter.Value>
+                                    </Setter>
+                                </Style>
+                            </ComboBox.Resources>
+                        </ComboBox>
+
+                        <!-- Limpar -->
+                        <Button Grid.Column="4" 
+                                Command="{Binding ClearFiltersCommand}"
+                                Style="{StaticResource SecondaryButton}">
+                            <TextBlock Text="Limpar Filtros" FontSize="14"/>
+                        </Button>
+                    </Grid>
+                </Border>
+
+                <!-- LISTA DE VEÍCULOS -->
+                <ItemsControl ItemsSource="{Binding FilteredVehicles}">
+                    <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Button Content="Editar" Command="{Binding DataContext.EditVehicleCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}"/>
+                            <Border Style="{StaticResource StandardCard}">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Info Principal -->
+                                    <Grid Grid.Column="0">
+                                        <Grid.RowDefinitions>
+                                            <RowDefinition Height="Auto"/>
+                                            <RowDefinition Height="Auto"/>
+                                        </Grid.RowDefinitions>
+
+                                        <StackPanel Grid.Row="0">
+                                            <TextBlock FontSize="22" FontWeight="Bold" Foreground="#2D3748">
+                                                <Run Text="{Binding Brand}"/>
+                                                <Run Text="{Binding Model}"/>
+                                            </TextBlock>
+                                            <TextBlock Text="{Binding OwnerName}" 
+                                                     FontSize="15" 
+                                                     Foreground="#718096" 
+                                                     Margin="0,4,0,0"/>
+                                        </StackPanel>
+
+                                        <Grid Grid.Row="1" Margin="0,16,0,0">
+                                            <Grid.ColumnDefinitions>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                                <ColumnDefinition Width="Auto"/>
+                                            </Grid.ColumnDefinitions>
+
+                                            <Border Grid.Column="0" Background="#F7FAFC" CornerRadius="8" Padding="14,8" Margin="0,0,12,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="PLACA" FontSize="10" Foreground="#718096" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding LicensePlate}" FontSize="15" Foreground="#2D3748" FontWeight="Bold" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <Border Grid.Column="1" Background="#F7FAFC" CornerRadius="8" Padding="14,8" Margin="0,0,12,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="ANO" FontSize="10" Foreground="#718096" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding Year}" FontSize="15" Foreground="#2D3748" FontWeight="Bold" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <Border Grid.Column="2" Background="#F7FAFC" CornerRadius="8" Padding="14,8" Margin="0,0,12,0">
+                                                <StackPanel>
+                                                    <TextBlock Text="COR" FontSize="10" Foreground="#718096" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding Color}" FontSize="15" Foreground="#2D3748" FontWeight="Bold" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+
+                                            <Border Grid.Column="3" Background="#667EEA" CornerRadius="8" Padding="14,8">
+                                                <StackPanel>
+                                                    <TextBlock Text="ORDENS DE SERVIÇO" FontSize="10" Foreground="#E0E7FF" FontWeight="SemiBold"/>
+                                                    <TextBlock Text="{Binding ServiceCount}" FontSize="15" Foreground="White" FontWeight="Bold" Margin="0,4,0,0"/>
+                                                </StackPanel>
+                                            </Border>
+                                        </Grid>
+                                    </Grid>
+
+                                    <!-- Ações -->
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center" Margin="20,0,0,0">
+                                        <Button Style="{StaticResource SecondaryButton}" 
+                                                Command="{Binding DataContext.EditVehicleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}"
+                                                Margin="0,0,8,0">
+                                            <TextBlock Text="✏️ Editar"/>
+                                        </Button>
+                                        <Button Style="{StaticResource SecondaryButton}" 
+                                                Command="{Binding DataContext.DeleteVehicleCommand, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                                                CommandParameter="{Binding}">
+                                            <TextBlock Text="🗑️ Excluir" Foreground="#E53E3E"/>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+                            </Border>
                         </DataTemplate>
-                    </DataGridTemplateColumn.CellTemplate>
-                </DataGridTemplateColumn>
-            </DataGrid.Columns>
-        </DataGrid>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
     </Grid>
 </UserControl>

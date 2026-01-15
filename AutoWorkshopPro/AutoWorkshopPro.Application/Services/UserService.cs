@@ -1,79 +1,78 @@
 ﻿using System;
 using System.Linq;
 using System.Threading.Tasks;
-using AutoWorkshopPro.Application.DTOs;
 using AutoWorkshopPro.Application.Interfaces;
+using AutoWorkshopPro.Application.Security; // ← MUDOU AQUI
 using AutoWorkshopPro.Domain.Entities;
-using AutoWorkshopPro.Domain.Enums;
 using AutoWorkshopPro.Domain.Interfaces;
-// Nota: Em um cenário ideal, a lógica de hash estaria abstraída em uma interface IPasswordHasher no Core,
-// mas para simplificar, usaremos a verificação direta aqui ou assumiremos que o Infrastructure injeta.
-// Vamos usar o BCrypt diretamente aqui também para facilitar.
+using AutoWorkshopPro.Domain.Enums;
 
 namespace AutoWorkshopPro.Application.Services
 {
     public class UserService : IUserService
     {
         private readonly IUnitOfWork _unitOfWork;
+        private readonly PasswordHasher _passwordHasher;
+        private User? _currentUser;
 
-        public UserService(IUnitOfWork unitOfWork)
+        public UserService(IUnitOfWork unitOfWork, PasswordHasher passwordHasher)
         {
             _unitOfWork = unitOfWork;
+            _passwordHasher = passwordHasher;
         }
 
-        public async Task<LoginResultDto> LoginAsync(string username, string password)
+        public async Task<LoginResult> LoginAsync(string username, string password)
         {
-            // Busca usuário (usando o método FindAsync genérico)
-            var users = await _unitOfWork.Users.FindAsync(u => u.Username == username && u.IsActive);
-            var user = users.FirstOrDefault();
-
-            if (user == null)
+            try
             {
-                return new LoginResultDto { Success = false, Message = "Usuário não encontrado." };
-            }
+                var users = await _unitOfWork.Users.FindAsync(u => u.Username == username && u.IsActive);
+                var user = users.FirstOrDefault();
 
-            // Verifica Senha (BCrypt)
-            // Precisamos adicionar o pacote BCrypt.Net-Next no projeto Application também
-            // ou injetar um serviço. Vamos assumir instalação do pacote.
-            bool isPasswordValid = BCrypt.Net.BCrypt.Verify(password, user.PasswordHash);
-
-            if (!isPasswordValid)
-            {
-                return new LoginResultDto { Success = false, Message = "Senha incorreta." };
-            }
-
-            return new LoginResultDto
-            {
-                Success = true,
-                Message = "Login realizado com sucesso.",
-                User = new UserDto
+                if (user == null)
                 {
-                    Id = user.Id,
-                    Username = user.Username,
-                    FullName = user.FullName,
-                    Profile = user.Profile.ToString()
+                    return new LoginResult { Success = false, Message = "Usuário não encontrado." };
                 }
-            };
+
+                if (!_passwordHasher.VerifyPassword(password, user.PasswordHash))
+                {
+                    return new LoginResult { Success = false, Message = "Senha incorreta." };
+                }
+
+                _currentUser = user;
+                return new LoginResult { Success = true, Message = "Login realizado com sucesso!", User = user };
+            }
+            catch (Exception ex)
+            {
+                return new LoginResult { Success = false, Message = $"Erro: {ex.Message}" };
+            }
         }
 
-        public async Task RegisterUserAsync(string username, string password, string fullName, string profileName)
+        public async Task<bool> CreateUserAsync(string username, string password, string fullName, UserRole role)
         {
-            // Verifica duplicidade
-            var existing = await _unitOfWork.Users.FindAsync(u => u.Username == username);
-            if (existing.Any()) throw new Exception("Usuário já existe.");
-
-            // Converte string para Enum
-            if (!Enum.TryParse<UserProfile>(profileName, true, out var profileEnum))
+            try
             {
-                profileEnum = UserProfile.Mechanic; // Padrão
+                var existingUsers = await _unitOfWork.Users.FindAsync(u => u.Username == username);
+                if (existingUsers.Any())
+                    return false;
+
+                var user = new User(username, fullName, role)
+                {
+                    PasswordHash = _passwordHasher.HashPassword(password)
+                };
+
+                await _unitOfWork.Users.AddAsync(user);
+                await _unitOfWork.CompleteAsync();
+                return true;
             }
+            catch
+            {
+                return false;
+            }
+        }
 
-            // Cria entidade
-            var newUser = new User(username, fullName, profileEnum);
-            newUser.PasswordHash = BCrypt.Net.BCrypt.HashPassword(password);
-
-            await _unitOfWork.Users.AddAsync(newUser);
-            await _unitOfWork.CompleteAsync();
+        public Task<User?> GetCurrentUserAsync()
+        {
+            return Task.FromResult(_currentUser);
         }
     }
 }

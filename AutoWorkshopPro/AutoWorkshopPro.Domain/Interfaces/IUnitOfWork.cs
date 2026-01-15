@@ -11,7 +11,8 @@ namespace AutoWorkshopPro.Domain.Interfaces
         IRepository<Part> Parts { get; }
         IRepository<Service> Services { get; }
         IRepository<WorkOrder> WorkOrders { get; }
-
+        IRepository<WorkOrderPart> WorkOrderParts { get; }
+        IRepository<WorkOrderService> WorkOrderServices { get; }
         Task<int> CompleteAsync();
     }
 }

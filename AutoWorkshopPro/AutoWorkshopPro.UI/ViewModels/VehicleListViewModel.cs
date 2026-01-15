@@ -1,13 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AutoWorkshopPro.Domain.Entities;
 using AutoWorkshopPro.Domain.Interfaces;
 using AutoWorkshopPro.UI.Services;
 using System.Windows;
+using System.Linq;
 
 namespace AutoWorkshopPro.UI.ViewModels
 {
@@ -29,13 +27,9 @@ namespace AutoWorkshopPro.UI.ViewModels
         private async void LoadData()
         {
             IsLoading = true;
-            // Carrega veículos incluindo os dados do Cliente (Join)
-            // Nota: O Repository genérico não faz Include automático. 
-            // Para simplificar, vamos carregar e o EF Core 8 com Lazy Loading (se ativo) ou correção manual resolve.
-            // Aqui carregaremos a lista simples.
-            var list = await _unitOfWork.Vehicles.GetAllAsync();
+            // CORREÇÃO: Busca apenas veículos ATIVOS
+            var list = await _unitOfWork.Vehicles.FindAsync(v => v.IsActive);
 
-            // Pequeno truque para carregar nomes dos clientes se Lazy Loading não estiver ativo:
             foreach (var v in list)
             {
                 if (v.Client == null)
@@ -55,6 +49,34 @@ namespace AutoWorkshopPro.UI.ViewModels
             var vm = App.Current.Services.GetService(typeof(VehicleFormViewModel)) as VehicleFormViewModel;
             vm.LoadVehicle(vehicle);
             _navigationService.CurrentView = vm;
+        }
+
+        [RelayCommand]
+        public async Task DeleteVehicle(Vehicle vehicle)
+        {
+            if (vehicle == null) return;
+
+            var result = MessageBox.Show($"Deseja remover o veiculo '{vehicle.Model}'?\nO historico deste carro sera preservado.",
+                                         "Excluir Veiculo",
+                                         MessageBoxButton.YesNo,
+                                         MessageBoxImage.Warning);
+
+            if (result == MessageBoxResult.Yes)
+            {
+                try
+                {
+                    // CORREÇÃO: SOFT DELETE
+                    vehicle.IsActive = false;
+                    _unitOfWork.Vehicles.Update(vehicle);
+                    await _unitOfWork.CompleteAsync();
+
+                    Vehicles.Remove(vehicle);
+                }
+                catch (System.Exception ex)
+                {
+                    MessageBox.Show("Erro: " + ex.Message);
+                }
+            }
         }
 
         [RelayCommand]

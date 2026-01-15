@@ -6,7 +6,7 @@ namespace AutoWorkshopPro.Domain.Common
 {
     public abstract class BaseEntity
     {
-        public int Id { get; protected set; }
+        public int Id { get; set; }
         public DateTime CreatedAt { get; protected set; } = DateTime.Now;
         public DateTime? UpdatedAt { get; protected set; }
         public bool IsActive { get; set; } = true;

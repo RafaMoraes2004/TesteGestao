@@ -37,7 +37,7 @@ namespace AutoWorkshopPro.Infrastructure.Persistence
                 .HasMany(c => c.Vehicles)
                 .WithOne(v => v.Client)
                 .HasForeignKey(v => v.ClientId)
-                .OnDelete(DeleteBehavior.Cascade);
+                .OnDelete(DeleteBehavior.Restrict);
 
             modelBuilder.Entity<WorkOrderPart>()
                 .HasOne(wp => wp.WorkOrder)

@@ -1,6 +1,6 @@
 ﻿using AutoWorkshopPro.Domain.Entities;
 using AutoWorkshopPro.Domain.Enums;
-using AutoWorkshopPro.Infrastructure.Security;
+using AutoWorkshopPro.Application.Security;
 using Microsoft.EntityFrameworkCore;
 using System.Linq;
 
@@ -9,12 +9,12 @@ namespace AutoWorkshopPro.Infrastructure.Persistence
     public class DatabaseInitializer
     {
         private readonly AppDbContext _context;
-        private readonly PasswordHasher _hasher;
+        private readonly AutoWorkshopPro.Application.Security.PasswordHasher _hasher;
 
         public DatabaseInitializer(AppDbContext context)
         {
             _context = context;
-            _hasher = new PasswordHasher();
+            _hasher = new AutoWorkshopPro.Application.Security.PasswordHasher();
         }
 
         public void Initialize()
@@ -28,10 +28,10 @@ namespace AutoWorkshopPro.Infrastructure.Persistence
                 var admin = new User(
                     username: "admin",
                     fullName: "Administrador do Sistema",
-                    profile: UserProfile.Admin
+                    role: UserRole.Admin  // ← MUDOU AQUI
                 );
 
-                admin.PasswordHash = _hasher.Hash("admin123"); // Senha padrão
+                admin.PasswordHash = _hasher.HashPassword("admin123"); // ← MUDOU AQUI
 
                 _context.Users.Add(admin);
                 _context.SaveChanges();

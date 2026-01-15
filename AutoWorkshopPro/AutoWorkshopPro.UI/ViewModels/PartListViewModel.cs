@@ -1,12 +1,10 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using System.Collections.ObjectModel;
+﻿using System.Collections.ObjectModel;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using AutoWorkshopPro.Domain.Entities;
 using AutoWorkshopPro.Domain.Interfaces;
 using AutoWorkshopPro.UI.Services;
+using System.Windows;
 
 namespace AutoWorkshopPro.UI.ViewModels
 {
@@ -39,6 +37,32 @@ namespace AutoWorkshopPro.UI.ViewModels
             var vm = App.Current.Services.GetService(typeof(PartFormViewModel)) as PartFormViewModel;
             vm.LoadPart(part);
             _navigationService.CurrentView = vm;
+        }
+
+        // === NOVO COMANDO: APAGAR PEÇA ===
+        [RelayCommand]
+        public async Task DeletePart(Part part)
+        {
+            if (part == null) return;
+
+            var result = MessageBox.Show($"Deseja realmente excluir a peca '{part.Name}' do estoque?",
+                                         "Excluir Peca",
+                                         MessageBoxButton.YesNo,
+                                         MessageBoxImage.Question);
+
+            if (result == MessageBoxResult.Yes)
+            {
+                try
+                {
+                    _unitOfWork.Parts.Remove(part);
+                    await _unitOfWork.CompleteAsync();
+                    Parts.Remove(part);
+                }
+                catch (System.Exception ex)
+                {
+                    MessageBox.Show("Erro ao excluir (Pode estar em uso numa OS): " + ex.Message);
+                }
+            }
         }
 
         [RelayCommand]

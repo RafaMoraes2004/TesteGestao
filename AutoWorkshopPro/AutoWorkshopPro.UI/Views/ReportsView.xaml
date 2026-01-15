@@ -1,0 +1,536 @@
+<UserControl x:Class="AutoWorkshopPro.UI.Views.ReportsView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             mc:Ignorable="d"
+             d:DesignHeight="800" d:DesignWidth="1200">
+
+	<UserControl.Resources>
+		<Style x:Key="StandardCard" TargetType="Border">
+			<Setter Property="Background" Value="White"/>
+			<Setter Property="CornerRadius" Value="16"/>
+			<Setter Property="Margin" Value="0,0,0,16"/>
+			<Setter Property="Padding" Value="24"/>
+			<Setter Property="Effect">
+				<Setter.Value>
+					<DropShadowEffect Color="#10000000" BlurRadius="20" ShadowDepth="0" Opacity="0.5"/>
+				</Setter.Value>
+			</Setter>
+		</Style>
+
+		<Style x:Key="PrimaryButton" TargetType="Button">
+			<Setter Property="Background" Value="#667EEA"/>
+			<Setter Property="Foreground" Value="White"/>
+			<Setter Property="BorderThickness" Value="0"/>
+			<Setter Property="Padding" Value="24,12"/>
+			<Setter Property="FontSize" Value="14"/>
+			<Setter Property="FontWeight" Value="SemiBold"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Template">
+				<Setter.Value>
+					<ControlTemplate TargetType="Button">
+						<Border Background="{TemplateBinding Background}"
+                                CornerRadius="12"
+                                Padding="{TemplateBinding Padding}">
+							<ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+						</Border>
+					</ControlTemplate>
+				</Setter.Value>
+			</Setter>
+			<Style.Triggers>
+				<Trigger Property="IsMouseOver" Value="True">
+					<Setter Property="Background" Value="#5A67D8"/>
+				</Trigger>
+			</Style.Triggers>
+		</Style>
+
+		<Style x:Key="ReportCard" TargetType="Border">
+			<Setter Property="Background" Value="White"/>
+			<Setter Property="CornerRadius" Value="16"/>
+			<Setter Property="Padding" Value="24"/>
+			<Setter Property="Cursor" Value="Hand"/>
+			<Setter Property="Effect">
+				<Setter.Value>
+					<DropShadowEffect Color="#10000000" BlurRadius="20" ShadowDepth="0" Opacity="0.5"/>
+				</Setter.Value>
+			</Setter>
+			<Style.Triggers>
+				<Trigger Property="IsMouseOver" Value="True">
+					<Setter Property="Effect">
+						<Setter.Value>
+							<DropShadowEffect Color="#667EEA" BlurRadius="25" ShadowDepth="0" Opacity="0.4"/>
+						</Setter.Value>
+					</Setter>
+				</Trigger>
+			</Style.Triggers>
+		</Style>
+	</UserControl.Resources>
+
+	<Grid Background="#F7FAFC">
+		<Grid.RowDefinitions>
+			<RowDefinition Height="Auto"/>
+			<RowDefinition Height="*"/>
+		</Grid.RowDefinitions>
+
+		<!-- HEADER PADRONIZADO -->
+		<Border Grid.Row="0" Background="White" Padding="32,28">
+			<Border.Effect>
+				<DropShadowEffect Color="#10000000" BlurRadius="10" ShadowDepth="0" Opacity="0.3"/>
+			</Border.Effect>
+			<StackPanel>
+				<TextBlock Text="📈 Relatórios e Análises"
+                         FontSize="32"
+                         FontWeight="Bold"
+                         Foreground="#1A202C"/>
+				<TextBlock Text="Visualize e exporte relatórios gerenciais"
+                         FontSize="14"
+                         Foreground="#718096"
+                         Margin="0,6,0,0"/>
+			</StackPanel>
+		</Border>
+
+		<!-- CONTEÚDO -->
+		<ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" Padding="32">
+			<StackPanel>
+				<!-- FILTROS DE PERÍODO -->
+				<Border Style="{StaticResource StandardCard}">
+					<Grid>
+						<Grid.ColumnDefinitions>
+							<ColumnDefinition Width="Auto"/>
+							<ColumnDefinition Width="16"/>
+							<ColumnDefinition Width="*"/>
+							<ColumnDefinition Width="16"/>
+							<ColumnDefinition Width="*"/>
+							<ColumnDefinition Width="16"/>
+							<ColumnDefinition Width="Auto"/>
+						</Grid.ColumnDefinitions>
+
+						<TextBlock Grid.Column="0"
+                                 Text="📅 Período:"
+                                 FontSize="15"
+                                 FontWeight="SemiBold"
+                                 Foreground="#2D3748"
+                                 VerticalAlignment="Center"/>
+
+						<DatePicker Grid.Column="2"
+                                  SelectedDate="{Binding StartDate}"
+                                  Padding="16,12"
+                                  FontSize="14"
+                                  BorderBrush="#E2E8F0"
+                                  BorderThickness="2"/>
+
+						<DatePicker Grid.Column="4"
+                                  SelectedDate="{Binding EndDate}"
+                                  Padding="16,12"
+                                  FontSize="14"
+                                  BorderBrush="#E2E8F0"
+                                  BorderThickness="2"/>
+
+						<Button Grid.Column="6"
+                                Style="{StaticResource PrimaryButton}"
+                                Command="{Binding GenerateReportsCommand}">
+							<StackPanel Orientation="Horizontal">
+								<TextBlock Text="🔄" FontSize="16" Margin="0,0,8,0"/>
+								<TextBlock Text="Gerar Relatórios"/>
+							</StackPanel>
+						</Button>
+					</Grid>
+				</Border>
+
+				<!-- GRID DE RELATÓRIOS -->
+				<Grid>
+					<Grid.ColumnDefinitions>
+						<ColumnDefinition Width="*"/>
+						<ColumnDefinition Width="16"/>
+						<ColumnDefinition Width="*"/>
+					</Grid.ColumnDefinitions>
+					<Grid.RowDefinitions>
+						<RowDefinition Height="Auto"/>
+						<RowDefinition Height="Auto"/>
+						<RowDefinition Height="Auto"/>
+						<RowDefinition Height="Auto"/>
+					</Grid.RowDefinitions>
+
+					<!-- RELATÓRIO: Faturamento -->
+					<Border Grid.Row="0" Grid.Column="0" Style="{StaticResource ReportCard}">
+						<Grid>
+							<Border Background="#E0E7FF"
+                                    Width="64"
+                                    Height="64"
+                                    CornerRadius="32"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top">
+								<TextBlock Text="💰" FontSize="32" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+							</Border>
+
+							<StackPanel Margin="0,80,0,0">
+								<TextBlock Text="Relatório de Faturamento"
+                                         FontSize="20"
+                                         FontWeight="Bold"
+                                         Foreground="#2D3748"/>
+								<TextBlock Text="Análise detalhada de receitas e lucros"
+                                         FontSize="13"
+                                         Foreground="#718096"
+                                         Margin="0,8,0,16"
+                                         TextWrapping="Wrap"/>
+
+								<StackPanel Orientation="Horizontal">
+									<Button Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding GenerateRevenueReportCommand}"
+                                            Margin="0,0,8,0">
+										<StackPanel Orientation="Horizontal">
+											<TextBlock Text="📊" Margin="0,0,6,0"/>
+											<TextBlock Text="Gerar"/>
+										</StackPanel>
+									</Button>
+									<Button Background="#F7FAFC"
+                                            Foreground="#2D3748"
+                                            BorderThickness="0"
+                                            Padding="16,12"
+                                            Cursor="Hand"
+                                            Command="{Binding ExportRevenueReportCommand}">
+										<Button.Resources>
+											<Style TargetType="Button">
+												<Setter Property="Template">
+													<Setter.Value>
+														<ControlTemplate TargetType="Button">
+															<Border Background="{TemplateBinding Background}"
+                                                                    CornerRadius="12"
+                                                                    Padding="{TemplateBinding Padding}">
+																<ContentPresenter/>
+															</Border>
+														</ControlTemplate>
+													</Setter.Value>
+												</Setter>
+											</Style>
+										</Button.Resources>
+										<StackPanel Orientation="Horizontal">
+											<TextBlock Text="📥" Margin="0,0,6,0"/>
+											<TextBlock Text="Exportar" FontWeight="SemiBold"/>
+										</StackPanel>
+									</Button>
+								</StackPanel>
+							</StackPanel>
+						</Grid>
+					</Border>
+
+					<!-- RELATÓRIO: Ordens de Serviço -->
+					<Border Grid.Row="0" Grid.Column="2" Style="{StaticResource ReportCard}">
+						<Grid>
+							<Border Background="#FEF3C7"
+                                    Width="64"
+                                    Height="64"
+                                    CornerRadius="32"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top">
+								<TextBlock Text="📋" FontSize="32" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+							</Border>
+
+							<StackPanel Margin="0,80,0,0">
+								<TextBlock Text="Relatório de OS"
+                                         FontSize="20"
+                                         FontWeight="Bold"
+                                         Foreground="#2D3748"/>
+								<TextBlock Text="Histórico e status das ordens de serviço"
+                                         FontSize="13"
+                                         Foreground="#718096"
+                                         Margin="0,8,0,16"
+                                         TextWrapping="Wrap"/>
+
+								<StackPanel Orientation="Horizontal">
+									<Button Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding GenerateWorkOrderReportCommand}"
+                                            Margin="0,0,8,0">
+										<StackPanel Orientation="Horizontal">
+											<TextBlock Text="📊" Margin="0,0,6,0"/>
+											<TextBlock Text="Gerar"/>
+										</StackPanel>
+									</Button>
+									<Button Background="#F7FAFC"
+                                            Foreground="#2D3748"
+                                            BorderThickness="0"
+                                            Padding="16,12"
+                                            Cursor="Hand"
+                                            Command="{Binding ExportWorkOrderReportCommand}">
+										<Button.Resources>
+											<Style TargetType="Button">
+												<Setter Property="Template">
+													<Setter.Value>
+														<ControlTemplate TargetType="Button">
+															<Border Background="{TemplateBinding Background}"
+                                                                    CornerRadius="12"
+                                                                    Padding="{TemplateBinding Padding}">
+																<ContentPresenter/>
+															</Border>
+														</ControlTemplate>
+													</Setter.Value>
+												</Setter>
+											</Style>
+										</Button.Resources>
+										<StackPanel Orientation="Horizontal">
+											<TextBlock Text="📥" Margin="0,0,6,0"/>
+											<TextBlock Text="Exportar" FontWeight="SemiBold"/>
+										</StackPanel>
+									</Button>
+								</StackPanel>
+							</StackPanel>
+						</Grid>
+					</Border>
+
+					<!-- RELATÓRIO: Estoque -->
+					<Border Grid.Row="1" Grid.Column="0" Style="{StaticResource ReportCard}" Margin="0,16,0,0">
+						<Grid>
+							<Border Background="#FED7D7"
+                                    Width="64"
+                                    Height="64"
+                                    CornerRadius="32"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top">
+								<TextBlock Text="📦" FontSize="32" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+							</Border>
+
+							<StackPanel Margin="0,80,0,0">
+								<TextBlock Text="Relatório de Estoque"
+                                         FontSize="20"
+                                         FontWeight="Bold"
+                                         Foreground="#2D3748"/>
+								<TextBlock Text="Movimentação e saldo de peças"
+                                         FontSize="13"
+                                         Foreground="#718096"
+                                         Margin="0,8,0,16"
+                                         TextWrapping="Wrap"/>
+
+								<StackPanel Orientation="Horizontal">
+									<Button Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding GenerateInventoryReportCommand}"
+                                            Margin="0,0,8,0">
+										<StackPanel Orientation="Horizontal">
+											<TextBlock Text="📊" Margin="0,0,6,0"/>
+											<TextBlock Text="Gerar"/>
+										</StackPanel>
+									</Button>
+									<Button Background="#F7FAFC"
+                                            Foreground="#2D3748"
+                                            BorderThickness="0"
+                                            Padding="16,12"
+                                            Cursor="Hand"
+                                            Command="{Binding ExportInventoryReportCommand}">
+										<Button.Resources>
+											<Style TargetType="Button">
+												<Setter Property="Template">
+													<Setter.Value>
+														<ControlTemplate TargetType="Button">
+															<Border Background="{TemplateBinding Background}"
+                                                                    CornerRadius="12"
+                                                                    Padding="{TemplateBinding Padding}">
+																<ContentPresenter/>
+															</Border>
+														</ControlTemplate>
+													</Setter.Value>
+												</Setter>
+											</Style>
+										</Button.Resources>
+										<StackPanel Orientation="Horizontal">
+											<TextBlock Text="📥" Margin="0,0,6,0"/>
+											<TextBlock Text="Exportar" FontWeight="SemiBold"/>
+										</StackPanel>
+									</Button>
+								</StackPanel>
+							</StackPanel>
+						</Grid>
+					</Border>
+
+					<!-- RELATÓRIO: Clientes -->
+					<Border Grid.Row="1" Grid.Column="2" Style="{StaticResource ReportCard}" Margin="0,16,0,0">
+						<Grid>
+							<Border Background="#D1FAE5"
+                                    Width="64"
+                                    Height="64"
+                                    CornerRadius="32"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top">
+								<TextBlock Text="👥" FontSize="32" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+							</Border>
+
+							<StackPanel Margin="0,80,0,0">
+								<TextBlock Text="Relatório de Clientes"
+                                         FontSize="20"
+                                         FontWeight="Bold"
+                                         Foreground="#2D3748"/>
+								<TextBlock Text="Base de clientes e histórico"
+                                         FontSize="13"
+                                         Foreground="#718096"
+                                         Margin="0,8,0,16"
+                                         TextWrapping="Wrap"/>
+
+								<StackPanel Orientation="Horizontal">
+									<Button Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding GenerateCustomerReportCommand}"
+                                            Margin="0,0,8,0">
+										<StackPanel Orientation="Horizontal">
+											<TextBlock Text="📊" Margin="0,0,6,0"/>
+											<TextBlock Text="Gerar"/>
+										</StackPanel>
+									</Button>
+									<Button Background="#F7FAFC"
+                                            Foreground="#2D3748"
+                                            BorderThickness="0"
+                                            Padding="16,12"
+                                            Cursor="Hand"
+                                            Command="{Binding ExportCustomerReportCommand}">
+										<Button.Resources>
+											<Style TargetType="Button">
+												<Setter Property="Template">
+													<Setter.Value>
+														<ControlTemplate TargetType="Button">
+															<Border Background="{TemplateBinding Background}"
+                                                                    CornerRadius="12"
+                                                                    Padding="{TemplateBinding Padding}">
+																<ContentPresenter/>
+															</Border>
+														</ControlTemplate>
+													</Setter.Value>
+												</Setter>
+											</Style>
+										</Button.Resources>
+										<StackPanel Orientation="Horizontal">
+											<TextBlock Text="📥" Margin="0,0,6,0"/>
+											<TextBlock Text="Exportar" FontWeight="SemiBold"/>
+										</StackPanel>
+									</Button>
+								</StackPanel>
+							</StackPanel>
+						</Grid>
+					</Border>
+
+					<!-- RELATÓRIO: Serviços Mais Realizados -->
+					<Border Grid.Row="2" Grid.Column="0" Style="{StaticResource ReportCard}" Margin="0,16,0,0">
+						<Grid>
+							<Border Background="#E9D5FF"
+                                    Width="64"
+                                    Height="64"
+                                    CornerRadius="32"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top">
+								<TextBlock Text="🔧" FontSize="32" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+							</Border>
+
+							<StackPanel Margin="0,80,0,0">
+								<TextBlock Text="Serviços Mais Realizados"
+                                         FontSize="20"
+                                         FontWeight="Bold"
+                                         Foreground="#2D3748"/>
+								<TextBlock Text="Ranking de serviços e performance"
+                                         FontSize="13"
+                                         Foreground="#718096"
+                                         Margin="0,8,0,16"
+                                         TextWrapping="Wrap"/>
+
+								<StackPanel Orientation="Horizontal">
+									<Button Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding GenerateServiceReportCommand}"
+                                            Margin="0,0,8,0">
+										<StackPanel Orientation="Horizontal">
+											<TextBlock Text="📊" Margin="0,0,6,0"/>
+											<TextBlock Text="Gerar"/>
+										</StackPanel>
+									</Button>
+									<Button Background="#F7FAFC"
+                                            Foreground="#2D3748"
+                                            BorderThickness="0"
+                                            Padding="16,12"
+                                            Cursor="Hand"
+                                            Command="{Binding ExportServiceReportCommand}">
+										<Button.Resources>
+											<Style TargetType="Button">
+												<Setter Property="Template">
+													<Setter.Value>
+														<ControlTemplate TargetType="Button">
+															<Border Background="{TemplateBinding Background}"
+                                                                    CornerRadius="12"
+                                                                    Padding="{TemplateBinding Padding}">
+																<ContentPresenter/>
+															</Border>
+														</ControlTemplate>
+													</Setter.Value>
+												</Setter>
+											</Style>
+										</Button.Resources>
+										<StackPanel Orientation="Horizontal">
+											<TextBlock Text="📥" Margin="0,0,6,0"/>
+											<TextBlock Text="Exportar" FontWeight="SemiBold"/>
+										</StackPanel>
+									</Button>
+								</StackPanel>
+							</StackPanel>
+						</Grid>
+					</Border>
+
+					<!-- RELATÓRIO: Produtividade -->
+					<Border Grid.Row="2" Grid.Column="2" Style="{StaticResource ReportCard}" Margin="0,16,0,0">
+						<Grid>
+							<Border Background="#DBEAFE"
+                                    Width="64"
+                                    Height="64"
+                                    CornerRadius="32"
+                                    HorizontalAlignment="Left"
+                                    VerticalAlignment="Top">
+								<TextBlock Text="📈" FontSize="32" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+							</Border>
+
+							<StackPanel Margin="0,80,0,0">
+								<TextBlock Text="Relatório de Produtividade"
+                                         FontSize="20"
+                                         FontWeight="Bold"
+                                         Foreground="#2D3748"/>
+								<TextBlock Text="Métricas e KPIs da oficina"
+                                         FontSize="13"
+                                         Foreground="#718096"
+                                         Margin="0,8,0,16"
+                                         TextWrapping="Wrap"/>
+
+								<StackPanel Orientation="Horizontal">
+									<Button Style="{StaticResource PrimaryButton}"
+                                            Command="{Binding GenerateProductivityReportCommand}"
+                                            Margin="0,0,8,0">
+										<StackPanel Orientation="Horizontal">
+											<TextBlock Text="📊" Margin="0,0,6,0"/>
+											<TextBlock Text="Gerar"/>
+										</StackPanel>
+									</Button>
+									<Button Background="#F7FAFC"
+                                            Foreground="#2D3748"
+                                            BorderThickness="0"
+                                            Padding="16,12"
+                                            Cursor="Hand"
+                                            Command="{Binding ExportProductivityReportCommand}">
+										<Button.Resources>
+											<Style TargetType="Button">
+												<Setter Property="Template">
+													<Setter.Value>
+														<ControlTemplate TargetType="Button">
+															<Border Background="{TemplateBinding Background}"
+                                                                    CornerRadius="12"
+                                                                    Padding="{TemplateBinding Padding}">
+																<ContentPresenter/>
+															</Border>
+														</ControlTemplate>
+													</Setter.Value>
+												</Setter>
+											</Style>
+										</Button.Resources>
+										<StackPanel Orientation="Horizontal">
+											<TextBlock Text="📥" Margin="0,0,6,0"/>
+											<TextBlock Text="Exportar" FontWeight="SemiBold"/>
+										</StackPanel>
+									</Button>
+								</StackPanel>
+							</StackPanel>
+						</Grid>
+					</Border>
+				</Grid>
+			</StackPanel>
+		</ScrollViewer>
+	</Grid>
+</UserControl>

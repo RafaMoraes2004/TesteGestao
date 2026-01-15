@@ -8,6 +8,7 @@ using AutoWorkshopPro.Infrastructure.Security;
 using AutoWorkshopPro.Domain.Interfaces;
 using AutoWorkshopPro.Application.Interfaces;
 using AutoWorkshopPro.Application.Services;
+using AutoWorkshopPro.Application.Security; // ADICIONAR ESTA
 using AutoWorkshopPro.UI.Services;
 using AutoWorkshopPro.UI.ViewModels;
 using AutoWorkshopPro.UI.Views;
@@ -30,40 +31,41 @@ namespace AutoWorkshopPro.UI
         {
             var services = new ServiceCollection();
 
-            // Infra
+            // Infraestrutura
             services.AddDbContext<AppDbContext>();
             services.AddScoped(typeof(IRepository<>), typeof(Repository<>));
             services.AddScoped<IUnitOfWork, UnitOfWork>();
-            services.AddTransient<PasswordHasher>();
             services.AddTransient<DatabaseInitializer>();
             services.AddTransient<BackupService>();
-
-            // Application
+            
+            // Application Layer
+            services.AddTransient<AutoWorkshopPro.Application.Security.PasswordHasher>();
             services.AddTransient<IUserService, UserService>();
-
+            
             // UI Services
             services.AddSingleton<INavigationService, NavigationService>();
+            
+            // Factory para criar ViewModels
             services.AddSingleton<Func<Type, CommunityToolkit.Mvvm.ComponentModel.ObservableObject>>(provider => viewModelType => 
                 (CommunityToolkit.Mvvm.ComponentModel.ObservableObject)provider.GetRequiredService(viewModelType));
 
-            // ViewModels - AQUI ESTÃO OS REGISTROS QUE FALTAVAM
+            // ViewModels
             services.AddSingleton<MainViewModel>();
             services.AddTransient<LoginViewModel>();
             services.AddTransient<DashboardViewModel>();
-            
-            // Clientes
             services.AddTransient<ClientListViewModel>();
             services.AddTransient<ClientFormViewModel>();
-            
-            // Veículos e Peças
             services.AddTransient<VehicleListViewModel>();
             services.AddTransient<VehicleFormViewModel>();
             services.AddTransient<PartListViewModel>();
             services.AddTransient<PartFormViewModel>();
-            
-            // Ordens de Serviço (OS)
+            services.AddTransient<ServiceListViewModel>();
+            services.AddTransient<ServiceFormViewModel>();
             services.AddTransient<WorkOrderListViewModel>();
             services.AddTransient<WorkOrderFormViewModel>();
+            services.AddTransient<ReportsViewModel>();
+            services.AddTransient<UserListViewModel>();
+            services.AddTransient<UserFormViewModel>();
 
             // Janela Principal
             services.AddSingleton<MainWindow>();
@@ -72,23 +74,22 @@ namespace AutoWorkshopPro.UI
         }
 
         protected override void OnStartup(StartupEventArgs e)
-{
-    base.OnStartup(e);
+        {
+            base.OnStartup(e);
+            
+            try 
+            {
+                var dbInit = Services.GetRequiredService<DatabaseInitializer>();
+                dbInit.Initialize();
 
-    try
-    {
-        var dbInit = Services.GetRequiredService<DatabaseInitializer>();
-        dbInit.Initialize();
-
-        var mainWindow = Services.GetRequiredService<MainWindow>();
-        mainWindow.Show();
-    }
-    catch (Exception ex)
-    {
-        // ISSO VAI MOSTRAR O ERRO NA TELA SE O APP CRASHAR
-        MessageBox.Show($"ERRO: {ex.Message}\n\n{ex.InnerException?.Message}");
-        Current.Shutdown();
-    }
-}
+                var mainWindow = Services.GetRequiredService<MainWindow>();
+                mainWindow.Show();
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"ERRO CRÍTICO AO INICIAR:\n{ex.Message}\n\n{ex.InnerException?.Message}", "Erro", MessageBoxButton.OK, MessageBoxImage.Error);
+                Shutdown();
+            }
+        }
     }
 }

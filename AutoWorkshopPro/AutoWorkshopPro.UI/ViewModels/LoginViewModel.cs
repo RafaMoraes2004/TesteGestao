@@ -1,12 +1,11 @@
-﻿using System;
-using System.Collections.Generic;
-using System.Text;
-using CommunityToolkit.Mvvm.ComponentModel;
+﻿using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
-using System.Windows;
 using System.Windows.Controls;
 using AutoWorkshopPro.Application.Interfaces;
 using AutoWorkshopPro.UI.Services;
+using AutoWorkshopPro.Infrastructure.Services;
+using System.Threading.Tasks;
+using System;
 
 namespace AutoWorkshopPro.UI.ViewModels
 {
@@ -15,17 +14,10 @@ namespace AutoWorkshopPro.UI.ViewModels
         private readonly IUserService _userService;
         private readonly INavigationService _navigationService;
 
-        [ObservableProperty]
-        private string _username = "admin"; // Valor padrão pra facilitar teste
-
-        [ObservableProperty]
-        private string _errorMessage;
-
-        [ObservableProperty]
-        private bool _hasError;
-
-        [ObservableProperty]
-        private bool _isLoading;
+        [ObservableProperty] private string _username = "admin";
+        [ObservableProperty] private string _errorMessage;
+        [ObservableProperty] private bool _hasError;
+        [ObservableProperty] private bool _isLoading;
 
         public LoginViewModel(IUserService userService, INavigationService navigationService)
         {
@@ -36,13 +28,13 @@ namespace AutoWorkshopPro.UI.ViewModels
         [RelayCommand]
         public async Task Login(object parameter)
         {
-            // O PasswordBox não suporta Binding direto por segurança, passamos como parâmetro
             var passwordBox = parameter as PasswordBox;
             var password = passwordBox?.Password;
 
             if (string.IsNullOrWhiteSpace(Username) || string.IsNullOrWhiteSpace(password))
             {
-                ShowError("Preencha usuário e senha.");
+                ErrorMessage = "Preencha todos os campos.";
+                HasError = true;
                 return;
             }
 
@@ -53,30 +45,29 @@ namespace AutoWorkshopPro.UI.ViewModels
             {
                 var result = await _userService.LoginAsync(Username, password);
 
-                if (result.Success)
+                if (result.Success && result.User != null)
                 {
-                    // NAVEGAR PARA DASHBOARD
+                    // Armazena o usuário logado na sessão
+                    SessionService.Instance.SetUser(result.User);
+
+                    // Navega para o Dashboard
                     _navigationService.NavigateTo<DashboardViewModel>();
                 }
                 else
                 {
-                    ShowError(result.Message);
+                    ErrorMessage = result.Message;
+                    HasError = true;
                 }
             }
             catch (Exception ex)
             {
-                ShowError($"Erro de conexão: {ex.Message}");
+                ErrorMessage = "Erro: " + ex.Message;
+                HasError = true;
             }
             finally
             {
                 IsLoading = false;
             }
-        }
-
-        private void ShowError(string message)
-        {
-            ErrorMessage = message;
-            HasError = true;
         }
     }
 }
